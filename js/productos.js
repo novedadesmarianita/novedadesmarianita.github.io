@@ -4,11 +4,12 @@
 
 // Número de WhatsApp para pedidos, con código de país y sin "+" ni espacios (ej. "593991234567").
 // Si queda vacío, el botón abre WhatsApp para que el cliente elija a quién enviar.
-window.WHATSAPP = "";
+window.WHATSAPP = "593964127940";
 
 window.CATEGORIAS = [
   { id: "luz-musica", nombre: "Con luz y música", titulo: "Adornos con luz y música" },
   { id: "arbol", nombre: "Para el árbol", titulo: "Adornos para el árbol" },
+  { id: "mascotas", nombre: "Mascotas", titulo: "Para tus mascotas" },
 ];
 
 window.PRODUCTOS = [
@@ -94,5 +95,18 @@ window.PRODUCTOS = [
     precio: 8,
     imagen: "media/bombillos-vino.webp",
     foto: true,
+  },
+  {
+    id: "bebedero-fuente",
+    categoria: "mascotas",
+    nombre: "Bebedero fuente para mascotas",
+    descripcion: "Agua fresca en movimiento, con filtro",
+    detalle:
+      "Fuente de agua con tanque transparente y filtro: el agua circula y cae por el grifo, así tu gato o perrito siempre tiene agua fresca y en movimiento, que los anima a tomar más. Funciona con cable.",
+    precio: 12,
+    video: "media/bebedero-fuente.mp4",
+    imagen: "media/bebedero-fuente.webp",
+    portada: "media/bebedero-fuente-foto.webp",
+    fotos: ["media/bebedero-fuente-foto.webp"],
   },
 ];

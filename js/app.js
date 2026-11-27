@@ -52,7 +52,9 @@
 
   const crearMedia = (p, { claseExtra = "", soloImagen = false } = {}) => {
     const caja = el("div", { class: `media ${p.foto ? "es-foto" : ""} ${claseExtra}`.trim() });
-    if (p.video && !soloImagen) {
+    if (p.portada) {
+      caja.append(el("img", { src: p.portada, alt: p.nombre, loading: "lazy", decoding: "async" }));
+    } else if (p.video && !soloImagen) {
       const v = el("video", {
         poster: p.imagen,
         muted: "", loop: "", playsinline: "", preload: "none",
@@ -70,7 +72,7 @@
 
   // ---------- Vitrina de la portada ----------
   const vitrina = $("#vitrina");
-  productos.filter((p) => p.video).forEach((p) => {
+  productos.filter((p) => p.video && p.categoria === "luz-musica").forEach((p) => {
     vitrina.append(
       el("button", { class: "vitrina-item", type: "button", onclick: () => abrirFicha(p) }, [
         crearMedia(p, { soloImagen: true }),
@@ -150,12 +152,40 @@
   let abiertaDesdeHistorial = false;
 
   function abrirFicha(p) {
+    const piezas = [];
+    if (p.video) piezas.push({ tipo: "video", src: p.video, mini: p.imagen });
+    else piezas.push({ tipo: "foto", src: p.imagen, mini: p.imagen });
+    (p.fotos || []).forEach((f) => piezas.push({ tipo: "foto", src: f, mini: f }));
+    mostrarPieza(p, piezas[0]);
+    const minis = $("#ficha-minis");
+    minis.innerHTML = "";
+    minis.hidden = piezas.length < 2;
+    if (piezas.length > 1) {
+      piezas.forEach((pz, i) => {
+        const b = el("button", {
+          class: "mini", type: "button", "aria-pressed": String(i === 0),
+          "aria-label": pz.tipo === "video" ? "Ver video" : `Ver foto ${i}`,
+          onclick: () => {
+            minis.querySelectorAll(".mini").forEach((m) => m.setAttribute("aria-pressed", String(m === b)));
+            mostrarPieza(p, pz);
+          },
+        }, [el("img", { src: pz.mini, alt: "" })]);
+        if (pz.tipo === "video") b.append(el("span", { class: "mini-play", text: "▶" }));
+        minis.append(b);
+      });
+    }
+    rellenarFicha(p);
+  }
+
+  function mostrarPieza(p, pz) {
+    const previo = fichaMedia.querySelector("video");
+    if (previo) { previo.pause(); previo.removeAttribute("src"); previo.load(); }
     fichaMedia.innerHTML = "";
-    fichaMedia.classList.toggle("es-foto", !p.video);
-    if (p.video) {
+    fichaMedia.classList.toggle("es-foto", pz.tipo === "foto" && !!p.foto);
+    if (pz.tipo === "video") {
       const v = el("video", { poster: p.imagen, loop: "", playsinline: "", autoplay: "", "aria-label": p.nombre });
       v.muted = true;
-      v.src = p.video;
+      v.src = pz.src;
       const sonido = el("button", { class: "sonido", type: "button" });
       const pintarSonido = () => {
         sonido.innerHTML = v.muted ? `${icono("ico-mudo")}Activar sonido` : `${icono("ico-sonido")}Silenciar`;
@@ -165,8 +195,11 @@
       fichaMedia.append(v, sonido);
       v.play().catch(() => {});
     } else {
-      fichaMedia.append(el("img", { src: p.imagen, alt: p.nombre }));
+      fichaMedia.append(el("img", { src: pz.src, alt: p.nombre }));
     }
+  }
+
+  function rellenarFicha(p) {
     const cat = categorias.find((c) => c.id === p.categoria);
     $("#ficha-cat").textContent = cat ? cat.titulo : "";
     $("#ficha-nombre").textContent = p.nombre;
