@@ -8,7 +8,7 @@ window.WHATSAPP = "593964127940";
 
 window.CATEGORIAS = [
   { id: "luz-musica", nombre: "Con luz y música", titulo: "Adornos con luz y música" },
-  { id: "arbol", nombre: "Para el árbol", titulo: "Adornos para el árbol" },
+  { id: "arbol", nombre: "Luces y árbol", titulo: "Luces y adornos para el árbol" },
   { id: "mascotas", nombre: "Mascotas", titulo: "Para tus mascotas" },
 ];
 
@@ -95,6 +95,17 @@ window.PRODUCTOS = [
     precio: 8,
     imagen: "media/bombillos-vino.webp",
     foto: true,
+  },
+  {
+    id: "luces-led-50m",
+    categoria: "arbol",
+    nombre: "Luces LED de 50 m",
+    descripcion: "Luz blanca, en carrete, con control de efectos",
+    detalle:
+      "Una serie de luces LED de 50 metros, de luz blanca brillante, enrollada en su carrete para que no se enrede. Trae su controlador para cambiar el efecto: fija o intermitente. Alcanza para el árbol, ventanas, balcones o el jardín.",
+    precio: 18,
+    video: "media/luces-led-50m.mp4",
+    imagen: "media/luces-led-50m.webp",
   },
   {
     id: "bebedero-fuente",
