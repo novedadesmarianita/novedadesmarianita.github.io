@@ -1,0 +1,8 @@
+# Lista blanca: solo se publica lo que usa la página.
+/*
+!/index.html
+!/.nojekyll
+!/.gitignore
+!/css/
+!/js/
+!/media/
