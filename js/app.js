@@ -24,13 +24,19 @@
     return `<sup>$</sup>${txt}`;
   };
 
-  const enlaceWhatsApp = (producto) => {
+  const enlaceWhatsApp = (producto, busqueda) => {
     const msg = producto
       ? `Hola, Marianita 👋 Me interesa el *${producto.nombre}* ($${producto.precio}) del catálogo navideño. ¿Está disponible?`
-      : "Hola, Marianita 👋 Vi el catálogo navideño y quisiera hacer un pedido.";
+      : busqueda
+        ? `Hola, Marianita 👋 Estoy buscando *${busqueda}*. ¿Lo tienes?`
+        : "Hola, Marianita 👋 Vi el catálogo navideño y quisiera hacer un pedido.";
     const numero = (window.WHATSAPP || "").replace(/\D/g, "");
     return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
   };
+
+  const normalizar = (t) =>
+    String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const cuenta = (n) => `${n} ${n === 1 ? "producto" : "productos"}`;
 
   const icono = (id) =>
     `<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${id}"/></svg>`;
@@ -106,7 +112,7 @@
     const media = crearMedia(p);
     media.append(etiquetas);
 
-    return el("article", { class: "tarjeta" }, [
+    const tarjeta = el("article", { class: "tarjeta" }, [
       el("button", { class: "tarjeta-abrir", type: "button", onclick: () => abrirFicha(p), "aria-label": `Ver ${p.nombre}` }, [
         media,
         el("div", { class: "tarjeta-cuerpo" }, [
@@ -123,26 +129,92 @@
         }),
       ]),
     ]);
+    const cat = categorias.find((c) => c.id === p.categoria);
+    tarjeta.dataset.buscar = normalizar(
+      [p.nombre, p.descripcion, p.detalle, cat && cat.nombre, cat && cat.titulo].join(" ")
+    );
+    return tarjeta;
   };
 
   categorias.forEach((c) => {
     const lista = productos.filter((p) => p.categoria === c.id);
     if (!lista.length) return;
     const sec = el("section", { class: "seccion", id: `cat-${c.id}` }, [
-      el("h2", { class: "seccion-titulo", html: `${c.titulo} <small>${lista.length} ${lista.length === 1 ? "producto" : "productos"}</small>` }),
+      el("h2", { class: "seccion-titulo", html: `${c.titulo} <small>${cuenta(lista.length)}</small>` }),
       el("div", { class: "rejilla" }, lista.map(crearTarjeta)),
     ]);
     sec.dataset.cat = c.id;
     secciones.append(sec);
   });
 
+  let categoriaActual = "todos";
   function filtrar(id) {
+    categoriaActual = id;
     botonesFiltro.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
-    secciones.querySelectorAll(".seccion").forEach((s) => {
-      s.hidden = id !== "todos" && s.dataset.cat !== id;
-    });
+    aplicar();
     $("#catalogo").scrollIntoView({ behavior: sinMovimiento ? "auto" : "smooth" });
   }
+
+  // ---------- Buscador ----------
+  // Sin tildes ni mayúsculas; cada palabra tiene que aparecer (en singular o plural).
+  // Algunas palabras comunes se buscan también por su sinónimo.
+  const SINONIMOS = {
+    bola: "esfera", bolas: "esfera", esfera: "bola", foco: "luz", focos: "luces", luces: "luz", luz: "luces",
+    navidad: "navide", navideno: "navide", navidena: "navide",
+    papanoel: "papa noel", santa: "papa noel", reno: "ren", renos: "ren",
+    vela: "luz", adorno: "adorno", juguete: "tren", nino: "nino", mascota: "mascota",
+    perro: "mascota", gato: "mascota", mesa: "mesa", cocina: "delantal",
+  };
+  const buscar = $("#buscar");
+  const borrar = $("#buscar-borrar");
+  const sinResultados = $("#sin-resultados");
+
+  const variantes = (t) => {
+    const v = new Set([t]);
+    if (t.length > 3 && t.endsWith("es")) v.add(t.slice(0, -2));
+    if (t.length > 3 && t.endsWith("s")) v.add(t.slice(0, -1));
+    if (SINONIMOS[t]) v.add(SINONIMOS[t]);
+    return [...v];
+  };
+
+  function aplicar() {
+    const consulta = normalizar(buscar.value).trim();
+    const terminos = consulta.split(/\s+/).filter(Boolean).map(variantes);
+    let total = 0;
+    secciones.querySelectorAll(".seccion").forEach((s) => {
+      let visibles = 0;
+      s.querySelectorAll(".tarjeta").forEach((t) => {
+        const ok = terminos.every((vs) => vs.some((v) => t.dataset.buscar.includes(v)));
+        t.hidden = !ok;
+        if (ok) visibles++;
+      });
+      const enCategoria = categoriaActual === "todos" || s.dataset.cat === categoriaActual;
+      s.hidden = !enCategoria || visibles === 0;
+      s.querySelector(".seccion-titulo small").textContent = cuenta(visibles);
+      if (!s.hidden) total += visibles;
+    });
+    borrar.hidden = !buscar.value;
+    sinResultados.hidden = total > 0;
+    if (total === 0) {
+      $("#sin-resultados-texto").textContent = buscar.value.trim() || "esta categoría";
+      $("#sin-resultados-wa").href = enlaceWhatsApp(null, buscar.value.trim());
+    }
+  }
+
+  buscar.addEventListener("input", aplicar);
+  buscar.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); buscar.blur(); }
+    if (e.key === "Escape") { buscar.value = ""; aplicar(); }
+  });
+  // al empezar a escribir, si hay una categoría elegida se vuelve a "Todos" para buscar en todo
+  buscar.addEventListener("focus", () => {
+    if (categoriaActual !== "todos") {
+      categoriaActual = "todos";
+      botonesFiltro.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === "todos")));
+      aplicar();
+    }
+  });
+  borrar.addEventListener("click", () => { buscar.value = ""; aplicar(); buscar.focus(); });
 
   $("#barra-wa").href = enlaceWhatsApp(null);
 
